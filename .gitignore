@@ -1,0 +1,10 @@
+# local tooling
+.claude/
+
+# high-res original photos (not used by the site)
+assets/img/source/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
