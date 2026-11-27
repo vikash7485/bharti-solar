@@ -31,6 +31,7 @@
     });
     try { localStorage.setItem('sbi-lang', l); } catch (e) {}
     updateCalc();
+    updateQuick();
   }
 
   document.querySelector('.lang-toggle').addEventListener('click', function () {
@@ -49,10 +50,31 @@
   menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
 
-  /* ---------- Header on scroll ---------- */
+  /* ---------- Scroll effects: header, progress bar, CTA parallax ---------- */
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var header = document.querySelector('.site-header');
-  function onScroll() { header.classList.toggle('scrolled', window.scrollY > 10); }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  var prog = document.querySelector('.progress');
+  var ctaBand = document.querySelector('.cta-band');
+  var ticking = false;
+
+  function onScroll() {
+    ticking = false;
+    var y = window.scrollY;
+    header.classList.toggle('scrolled', y > 10);
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    if (prog) prog.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
+    if (ctaBand && !reduceMotion) {
+      var r = ctaBand.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < window.innerHeight) {
+        var shift = (r.top + r.height / 2 - window.innerHeight / 2) * -0.06;
+        ctaBand.style.setProperty('--py', shift.toFixed(1) + 'px');
+      }
+    }
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(onScroll); }
+  }, { passive: true });
+  window.addEventListener('resize', onScroll);
   onScroll();
 
   /* ---------- Calculator ----------
@@ -131,6 +153,74 @@
     });
   }
 
+  /* ---------- Hero quick estimate (synced with the full calculator) ---------- */
+  var qBill = 2000;
+  var qChips = document.querySelectorAll('.qc-chips button');
+
+  function setText(id, txt) {
+    var el = $(id);
+    if (!el || el.textContent === txt) return;
+    el.textContent = txt;
+    if (reduceMotion) return;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+
+  function updateQuick() {
+    if (!qChips.length) return;
+    var l = lang();
+    var kw = suggestedKw(qBill);
+    var p = PLANS[kw];
+    var subsidy = p.central + p.state;
+    var save = Math.min(kw * UNITS_PER_KW, qBill / RATE) * RATE;
+    setText('qKw', kw + ' kW');
+    setText('qSub', inr(subsidy));
+    setText('qPay', inr(p.cost - subsidy));
+    setText('qSave', inr(save));
+    var billTxt = inr(qBill) + (qBill >= 5000 ? '+' : '');
+    var msg = l === 'hi'
+      ? 'नमस्ते Shree Bharati Infratech! मेरा मासिक बिजली बिल लगभग ' + billTxt + ' है। मुझे ' + kw + ' kW सोलर सिस्टम का कोटेशन और फ्री साइट विज़िट चाहिए।'
+      : 'Hello Shree Bharati Infratech! My monthly electricity bill is about ' + billTxt + '. I would like a quote for a ' + kw + ' kW solar system and a free site visit.';
+    $('qWa').href = 'https://wa.me/' + WA_OFFICE + '?text=' + encodeURIComponent(msg);
+  }
+
+  qChips.forEach(function (b) {
+    b.setAttribute('aria-pressed', String(b.classList.contains('on')));
+    b.addEventListener('click', function () {
+      qChips.forEach(function (x) {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      qBill = +b.getAttribute('data-bill');
+      updateQuick();
+      if (bill) { bill.value = qBill; manualKw = false; updateCalc(); }
+    });
+  });
+
+  /* ---------- Count-up numbers ---------- */
+  function countUp(el) {
+    var end = +el.getAttribute('data-count');
+    var pre = el.getAttribute('data-prefix') || '';
+    var suf = el.getAttribute('data-suffix') || '';
+    var t0 = null, dur = 1500;
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var k = Math.min(1, (t - t0) / dur);
+      var eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = pre + Math.round(end * eased).toLocaleString('en-IN') + suf;
+      if (k < 1) window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+  }
+  var counters = document.querySelectorAll('[data-count]');
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { countUp(en.target); cio.unobserve(en.target); }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+
   /* ---------- Enquiry form → WhatsApp ---------- */
   var form = document.getElementById('leadForm');
   var errBox = document.getElementById('formError');
@@ -172,10 +262,22 @@
 
   /* ---------- Reveal on scroll ---------- */
   var reveals = document.querySelectorAll('.reveal');
+  // stagger cards inside grids so they arrive one after another
+  document.querySelectorAll('.feature-grid, .svc-grid, .steps, .faq').forEach(function (g) {
+    g.querySelectorAll('.reveal').forEach(function (el, i) {
+      el.style.transitionDelay = (i % 3) * 90 + 'ms';
+    });
+  });
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+        if (en.isIntersecting) {
+          var t = en.target;
+          t.classList.add('in');
+          io.unobserve(t);
+          // clear the delay afterwards so hover effects stay instant
+          setTimeout(function () { t.style.transitionDelay = ''; }, 1200);
+        }
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
     reveals.forEach(function (el) { io.observe(el); });
