@@ -2,7 +2,7 @@
 
 Bilingual (Hindi / English), mobile-first website for **Shree Bharati Infratech**, a rooftop solar installer in Samastipur, Bihar (PM Surya Ghar Muft Bijli Yojana).
 
-**Live:** https://vikash021-lang.github.io/bharti-solar/
+**Live:** https://vikash7485.github.io/bharti-solar/
 
 ## Stack
 Plain HTML, CSS and JavaScript — no build step.
