@@ -8,3 +8,5 @@ assets/img/source/
 Thumbs.db
 .DS_Store
 .vscode/
+
+.vercel

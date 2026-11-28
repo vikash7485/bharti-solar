@@ -2,7 +2,7 @@
 
 Bilingual (Hindi / English), mobile-first website for **Shree Bharati Infratech**, a rooftop solar installer in Samastipur, Bihar (PM Surya Ghar Muft Bijli Yojana).
 
-**Live:** https://vikash7485.github.io/bharti-solar/
+**Live:** https://bharti-solar.vercel.app/
 
 ## Stack
 Plain HTML, CSS and JavaScript — no build step.
@@ -29,4 +29,4 @@ assets/img/         web-optimised photos (JPG + WebP) and favicon
   Replace them with photos of the client's own installations as soon as those exist.
 
 ## Deploy
-GitHub Pages serves the `main` branch root. Push to `main` and the site updates in a minute or two.
+Hosted on Vercel (project `bharti-solar`, connected to this GitHub repo). Every push to `main` redeploys https://bharti-solar.vercel.app automatically.
